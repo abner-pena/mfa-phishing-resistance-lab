@@ -1,0 +1,11 @@
+{
+  "displayName": "Phishing-Resistant (Custom)",
+  "description": "Custom authentication strength accepting only origin-bound, non-phishable factors: FIDO2 security keys, Windows Hello for Business, and multifactor certificate-based auth. Excludes SMS, voice, TOTP, and standard Authenticator push.",
+  "policyType": "custom",
+  "requirementsSatisfied": "mfa",
+  "allowedCombinations": [
+    "fido2",
+    "windowsHelloForBusiness",
+    "x509CertificateMultiFactor"
+  ]
+}

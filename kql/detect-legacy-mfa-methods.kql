@@ -1,0 +1,21 @@
+// Successful sign-ins that satisfied MFA with a PHISHABLE method (SMS, voice, or standard push).
+// Use this to find who still depends on a weak factor BEFORE enforcing phishing-resistant MFA
+// or retiring SMS/voice. These users must provision FIDO2 / WHfB / CBA first.
+SigninLogs
+| where TimeGenerated > ago(14d)
+| where ResultType == 0
+| mv-expand auth = AuthenticationDetails
+| extend method = tostring(auth.authenticationMethod),
+         methodDetail = tostring(auth.authenticationStepResultDetail),
+         succeeded = tobool(auth.succeeded)
+| where succeeded == true
+| where method in~ (
+    "SMS", "Text message", "Voice call", "Phone call",
+    "Mobile app notification", "Microsoft Authenticator push"
+  )
+| summarize
+    LastSeen = max(TimeGenerated),
+    SignIns = count(),
+    Methods = make_set(method)
+  by UserPrincipalName, UserId
+| sort by SignIns desc

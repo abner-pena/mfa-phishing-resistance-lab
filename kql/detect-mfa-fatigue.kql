@@ -1,0 +1,34 @@
+// MFA fatigue / prompt-bombing detection.
+// Pattern: many denied or timed-out MFA prompts in a short window, followed by an approval.
+// A tuned threshold (>= 5 denials in 10 minutes, then a success) is the classic signature
+// of an attacker who already has the password and is spamming approvals.
+let window = 10m;
+let denialThreshold = 5;
+let denials =
+    SigninLogs
+    | where TimeGenerated > ago(1d)
+    | mv-expand auth = AuthenticationDetails
+    | extend method = tostring(auth.authenticationMethod),
+             detail = tostring(auth.authenticationStepResultDetail),
+             succeeded = tobool(auth.succeeded)
+    | where method has "Authenticator" or method has "notification"
+    | where succeeded == false
+        and (detail has "denied" or detail has "declined" or detail has "timed out" or detail has "no response")
+    | project UserPrincipalName, UserId, DenyTime = TimeGenerated, IPAddress, detail;
+let approvals =
+    SigninLogs
+    | where TimeGenerated > ago(1d)
+    | where ResultType == 0
+    | mv-expand auth = AuthenticationDetails
+    | extend method = tostring(auth.authenticationMethod), succeeded = tobool(auth.succeeded)
+    | where (method has "Authenticator" or method has "notification") and succeeded == true
+    | project UserPrincipalName, ApproveTime = TimeGenerated, ApproveIP = IPAddress;
+denials
+| summarize DenyCount = count(), FirstDeny = min(DenyTime), LastDeny = max(DenyTime),
+            DenyIPs = make_set(IPAddress)
+    by UserPrincipalName, UserId, bin(DenyTime, window)
+| where DenyCount >= denialThreshold
+| join kind=inner approvals on UserPrincipalName
+| where ApproveTime between (LastDeny .. (LastDeny + window))
+| project UserPrincipalName, DenyCount, FirstDeny, LastDeny, ApproveTime, DenyIPs, ApproveIP
+| sort by DenyCount desc

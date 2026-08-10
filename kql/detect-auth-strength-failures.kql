@@ -1,0 +1,20 @@
+// Sign-ins blocked by the phishing-resistant Conditional Access policy.
+// Two uses:
+//   1. Confirms enforcement is actually working (grants are being denied for weak factors).
+//   2. Lists users who still need to provision a phishing-resistant method before you
+//      move the policy from report-only to enforced.
+// ResultType 53004 / 500121 relate to strong-auth / MFA satisfaction failures.
+SigninLogs
+| where TimeGenerated > ago(7d)
+| mv-expand policy = ConditionalAccessPolicies
+| extend policyName = tostring(policy.displayName),
+         policyResult = tostring(policy.result)
+| where policyName has "phishing-resistant"
+| where policyResult in ("failure", "reportOnlyFailure")
+| summarize
+    Attempts = count(),
+    LastSeen = max(TimeGenerated),
+    Apps = make_set(AppDisplayName, 10),
+    Result = make_set(policyResult)
+  by UserPrincipalName, UserId
+| sort by Attempts desc

@@ -1,0 +1,23 @@
+{
+  "@odata.type": "#microsoft.graph.fido2AuthenticationMethodConfiguration",
+  "id": "fido2",
+  "state": "enabled",
+  "isSelfServiceRegistrationAllowed": true,
+  "isAttestationEnforced": true,
+  "keyRestrictions": {
+    "isEnforced": true,
+    "enforcementType": "allow",
+    "aaGuids": [
+      "ee882879-721c-4913-9775-3dfcce97072a",
+      "fa2b99dc-9e39-4257-8f92-4a30d23c4118",
+      "2fc0579f-8113-47ea-b116-bb5a8db9202a",
+      "c5ef55ff-ad9a-4b9f-b580-adebafe026d0"
+    ]
+  },
+  "includeTargets": [
+    {
+      "targetType": "group",
+      "id": "all_users"
+    }
+  ]
+}
